@@ -1,66 +1,41 @@
-# MILP Drone Simulation App
+# MILP Drone Lab
 
-제약조건 속에서 최적 조합을 찾는 과정을 시각적으로 보여주는 **MILP 기반 드론 경로 시뮬레이션 앱**입니다. 드론 편대가 제한된 연료 안에서 표적을 어떻게 배분하고 이동해야 가장 높은 가치를 얻을 수 있는지, 인간의 선택과 알고리즘의 최적해를 비교할 수 있습니다.
+드론 경로와 구호품 적재를 한 화면씩 실험하는 한국어 웹앱입니다. 화면 위 탭으로 이동해도 입력이 유지됩니다. 다음 주소의 해시로 각 실험부터 열 수 있습니다.
 
-## Features
+## 경로 실험 · #routes
 
-- React + Vite + TypeScript 기반 웹앱
-- Tailwind CSS 기반 UI
-- 인간 vs AI 경로 선택 체험 모드
-- DP + 비트마스킹 방식의 MILP 유사 최적화 시뮬레이션
-- GitHub / Vercel 배포용 기본 구조 포함
+예시 경로에서 시작합니다. 드론을 고른 뒤 지점을 눌러 추가하거나 빼세요. 원 안의 숫자는 점수, 작은 숫자는 방문 순서입니다. 두 드론은 같은 지점을 방문할 수 없고 각각 거리 한도 안에서 기지로 돌아와야 합니다. 작은 화면에서는 **조건**으로 지점 수와 한도를 바꿉니다.
 
-## Project Structure
+**최적 경로와 비교**를 누르면 내 경로, 최적 경로, 두 경로 겹쳐 보기를 전환할 수 있습니다. 지형은 가상 배경이며 거리는 화면 비율과 무관하게 고정된 500 × 400 좌표계의 직선거리입니다. 예시 지도의 초기 경로는 240점이며 왕복 한도 650에서 최고 점수는 360점입니다.
 
-```text
-milp-simulation-app/
-├─ public/
-│  └─ README_BGM.txt
-├─ src/
-│  ├─ App.tsx
-│  ├─ main.tsx
-│  └─ index.css
-├─ index.html
-├─ package.json
-├─ vite.config.ts
-├─ tailwind.config.cjs
-├─ postcss.config.cjs
-├─ tsconfig.json
-├─ vercel.json
-├─ .gitignore
-├─ LICENSE
-└─ README.md
-```
+이 실험은 동적 계획법으로 정확한 최적해를 찾습니다. 방문 집합과 마지막 위치별 최단 거리를 기록하고, 왕복 가능한 두 집합이 겹치지 않는 조합 중 최대 점수를 찾습니다. 동점이면 총거리가 가장 짧은 조합을 고릅니다. 최악의 경우 시간 복잡도는 O(n² 2ⁿ + 3ⁿ)입니다. 방문 순서를 빼도 지점 8개의 배정은 6,561가지이며 20개면 약 35억 가지입니다. 실제 탐색량은 제약과 풀이 방식에 따라 달라집니다.
 
-## Local Development
+## MILP 맛보기 · #milp
+
+구급상자와 물을 직접 실은 뒤 **MILP로 풀기**를 누르세요. [javascript-lp-solver](https://github.com/JWally/jsLPSolver)가 브라우저 안에서 혼합 정수 선형 계획과 LP 완화를 각각 풉니다. 점수는 설명을 위한 가상 값입니다.
+
+- x는 구급상자 수로 0 또는 1입니다. y는 물의 양으로 0~6L 사이의 연속변수입니다. 직접 조정할 때만 0.1L 간격을 사용합니다.
+- 무게 제약은 4x + y ≤ 한도입니다. 목적함수 30x + 10y를 최대화합니다.
+- 한도 7.5kg에서 최적해는 구급상자 1개와 물 3.5L로 65점입니다. LP에서는 0 ≤ x ≤ 1로 완화해 상자 0.375개와 물 6L로 71.25점이 됩니다. 이 점수는 정수 해의 상한입니다.
+
+## 원리 노트 · #notes
+
+정수와 연속변수, 선형식, 경로 선택 모형, 조합의 증가와 분기 한정법을 다섯 장으로 설명합니다.
+
+## 실행과 검증
+
+Node.js 22.18 이상에서 다음 명령을 사용합니다.
 
 ```bash
-npm install
+npm ci
 npm run dev
-```
-
-## Build Test
-
-```bash
+npm run check
+npm test
 npm run build
 npm run preview
 ```
 
-## Vercel Deployment
-
-1. GitHub에 이 프로젝트 폴더 전체를 업로드합니다.
-2. Vercel에서 **Add New Project**를 누릅니다.
-3. GitHub 저장소를 선택합니다.
-4. 아래 설정을 확인합니다.
-
-```text
-Framework Preset: Vite
-Build Command: npm run build
-Output Directory: dist
-Install Command: npm install
-```
-
-5. Deploy를 누르면 `프로젝트명.vercel.app` 주소로 배포됩니다.
+배포 시 Vite의 빌드 결과인 `dist`를 사용합니다. 테스트는 모든 적재 한도와 두 모형의 최적해를 독립된 계산식으로 확인합니다. 작은 지도는 모든 경로의 순열을 대조하고 5~11개 지점에서는 중복 방문과 복귀 한도를 검사합니다.
 
 ## Background Music
 
